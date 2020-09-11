@@ -6,3 +6,9 @@ that each follow the random policy, which chooses a legal move uniformly at
 random. Your recurrence should resemble that of problem 1a, which means that you
 should write it in terms of the same functions that were specified in problem
 1a.
+
+
+🐍
+import re
+with open('submission.tex') as f: print((re.search(r'% 📝_3a(.*?)% 📝_3a', f.read(), re.DOTALL)).group(1))
+🐍
