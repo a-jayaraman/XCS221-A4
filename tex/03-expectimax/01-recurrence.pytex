@@ -10,5 +10,5 @@ should write it in terms of the same functions that were specified in problem
 
 🐍
 import re
-with open('submission.tex') as f: print((re.search(r'% 📝_3a(.*?)% 📝_3a', f.read(), re.DOTALL)).group(1))
+with open('submission.tex') as f: print((re.search(r'% <SCPD_SUBMISSION_TAG>_3a(.*?)% <SCPD_SUBMISSION_TAG>_3a', f.read(), re.DOTALL)).group(1))
 🐍
