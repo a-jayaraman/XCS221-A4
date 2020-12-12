@@ -14,7 +14,7 @@ all $n+1$ agents making a move, so depth 2 search will involve Pac-Man and each
 ghost moving two times. In other words, a depth of 2 corresponds to a height of
 $2(n+1)$ in the minimax game tree.
 
-Write the recurrence for $V_{\text{minmax}}(s,d)$ in math as a {\em piecewise
+Write the recurrence for $V_{\text{minimax}}(s,d)$ in math as a {\em piecewise
 function}. You should express your answer in terms of the following functions:
 \begin{itemize}
 \item $\text{IsEnd}(s)$, which tells you if $s$ is an end state.
