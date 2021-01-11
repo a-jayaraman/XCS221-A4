@@ -3,7 +3,7 @@
 First, play a game of classic Pac-Man to get a feel for the assignment:
 
 \begin{lstlisting}
-python pacman.py
+(XCS221)$ python pacman.py
 \end{lstlisting}
 
 You can always add |--frameTime 1| to the command line to run in "demo mode"
@@ -12,21 +12,21 @@ where the game pauses after every frame.
 Now, run the provided |ReflexAgent| in |submission.py|:
 
 \begin{lstlisting}
-python pacman.py -p ReflexAgent
+(XCS221)$ python pacman.py -p ReflexAgent
 \end{lstlisting}
 
 Note that it plays quite poorly even on simple layouts:
 
 \begin{lstlisting}
-python pacman.py -p ReflexAgent -l testClassic
+(XCS221)$ python pacman.py -p ReflexAgent -l testClassic
 \end{lstlisting}
 
 You can also try out the reflex agent on the default |mediumClassic| layout with
 one ghost or two.
 
 \begin{lstlisting}
-python pacman.py -p ReflexAgent -k 1
-python pacman.py -p ReflexAgent -k 2
+(XCS221)$ python pacman.py -p ReflexAgent -k 1
+(XCS221)$ python pacman.py -p ReflexAgent -k 2
 \end{lstlisting}
 
 {\em Note: You can never have more ghosts than the layout permits (see
