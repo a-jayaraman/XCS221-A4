@@ -12,7 +12,14 @@ functions taught in class. Suppose there are $n+1$ agents on the board, $a_0,
 max agent, and the ghosts act as min agents. A single {\em depth} consists of
 all $n+1$ agents making a move, so depth 2 search will involve Pac-Man and each
 ghost moving two times. In other words, a depth of 2 corresponds to a height of
-$2(n+1)$ in the minimax game tree.
+$2(n+1)$ in the minimax game tree (see diagram below).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{01-minimax/minimax_depth.png}
+\end{figure}
+
+\textbf{Comment:} In reality, all the agents  move simultaneously. In our formulation, actions at the same depth happen at the same time in the real game. To simplify things, we process Pac-Man and ghosts sequentially. You should just make sure you process all of the ghosts before decrementing the depth.
 
 Write the recurrence for $V_{\text{minimax}}(s,d)$ in math as a {\em piecewise
 function}. You should express your answer in terms of the following functions:
