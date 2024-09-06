@@ -72,11 +72,14 @@ def runq4():
   timeouts = [game.agentTimeout for game in games].count(True)
   wins = [game.state.isWin() for game in games].count(True)
   averageWinScore = 0
+  varianceWinScore = 0
   if wins >= nGames / 2:
     scores = [game.state.getScore() for game in games if game.state.isWin()]
     averageWinScore = sum(scores) / len(scores)
+    varianceWinScore = sum((score - averageWinScore) ** 2 for score in scores) / len(scores)
   print(('Average score of winning games: %d \n' % averageWinScore))
-  return timeouts, wins, averageWinScore
+  print(('Score variance of winning games: %d \n' % varianceWinScore))
+  return timeouts, wins, averageWinScore, varianceWinScore
 
 class TestCase_A4(GradedTestCase):
   def setUp(self):
@@ -213,7 +216,7 @@ class Test_4a(TestCase_A4):
           leaderboard_col_name='Average Score (20 games)')
   def test_0(self, set_leaderboard_value):
     """4a-0-basic:  1 extra credit point per 100 point increase above 1300."""
-    timeouts, wins, averageWinScore = runq4()
+    timeouts, wins, averageWinScore, varianceWinScore = runq4()
 
     self.assertLessEqual(timeouts, 0, msg='Agent timed out on smallClassic with betterEvaluationFunction. No autograder feedback will be provided.')
     self.assertGreater(wins, 0, msg='Your better evaluation function never won any games.')
@@ -221,6 +224,8 @@ class Test_4a(TestCase_A4):
     extra_credit = min((averageWinScore - 1300) // 100, 8)
     
     self.assertGreater(extra_credit, 0, msg=f'A valid extra credit should be higher than 0. Extra credit received: {extra_credit}')
+
+    self.assertGreater(varianceWinScore, 0, msg=f'A valid solution should have some variance. Variance of the win scores: {varianceWinScore}')
 
     self.earned = int(extra_credit)
     set_leaderboard_value(averageWinScore)

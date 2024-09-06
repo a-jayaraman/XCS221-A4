@@ -44,7 +44,7 @@ class ReflexAgent(Agent):
     gameState.getPacmanState():
         Returns an AgentState object for pacman (in game.py)
         state.configuration.pos gives the current position
-        state.direction gives the travel vector
+        state.getDirection() gives the travel vector
 
     gameState.getGhostStates():
         Returns list of AgentState objects for the ghosts
@@ -144,9 +144,6 @@ class MinimaxAgent(MultiAgentSearchAgent):
       gameState.getLegalActions(agentIndex):
         Returns a list of legal actions for an agent
         agentIndex=0 means Pacman, ghosts are >= 1
-
-      Directions.STOP:
-        The stop direction, which is always legal
 
       gameState.generateSuccessor(agentIndex, action):
         Returns the successor game state after an agent takes an action
