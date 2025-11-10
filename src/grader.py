@@ -221,7 +221,7 @@ class Test_4a(TestCase_A4):
     self.assertLessEqual(timeouts, 0, msg='Agent timed out on smallClassic with betterEvaluationFunction. No autograder feedback will be provided.')
     self.assertGreater(wins, 0, msg='Your better evaluation function never won any games.')
 
-    extra_credit = min((averageWinScore - 1300) // 100, 8)
+    extra_credit = min((averageWinScore - 1300) // 100, 5)
     
     self.assertGreater(extra_credit, 0, msg=f'A valid extra credit should be higher than 0. Extra credit received: {extra_credit}')
 
