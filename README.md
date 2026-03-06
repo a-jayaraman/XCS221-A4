@@ -16,6 +16,59 @@ instructions below).
 - Many of our problem sets will require both written (or typeset) AND coding
 (submission.py) submissions. Good luck!
 
+## Setting Up Virtual Environment
+
+Here is how you setup your local environment. For using Google Colab, you may skip this section.
+There are two ways to set up and manage the Python environment for this project:
+
+### Option 1: Using uv (Recommended)
+We have introduced [uv](https://docs.astral.sh/uv/) for a modern, faster environment management experience. For more detailed setup instructions, please refer to [the uv setup guide](docs/uv_setup.md).
+
+This workflow uses:
+- `pyproject.toml` to define base dependencies
+- `requirements.txt` for CPU and MPS (Apple GPU) systems
+
+#### Installation Steps
+1. Run the installation script:
+    ```bash
+    source install.sh
+    ```
+    This will:
+    - Create a virtual environment in the root directory named `.venv`
+    - Configure OS compatible python version in `.python-version`
+    - Sync dependencies from `pyproject.toml`
+    - Automatically install CPU requirements depending on your hardware
+2. Activate the environment
+    ```bash
+    source .venv/bin/activate
+    ```
+
+    > [!IMPORTANT]  
+    > For every new terminal session you will need to activate your virtual environment. 
+
+3. Deactivate
+    ```bash
+    deactivate
+    ```
+
+You can check if your virtual environment is ready for use by running `which python` and ensuring that the path returned is coming from within your `.venv/bin` directory. 
+
+### Option 2: Using conda (Legacy)
+If you prefer using [Conda](https://anaconda.org/anaconda/conda), please walk through the
+[Anaconda Setup for XCS Courses](https://github.com/scpd-proed/General_Handouts/blob/master/Anaconda_Setup.pdf) to familiarize yourself with the coding environment. You can create the environment from the provided  `environment.yml` file located in the `/src` directory:
+
+```bash
+cd src
+conda env create -f environment.yml
+conda activate <env_name>
+```
+
+Replace `<env_name>` with the name specified in the `environment.yml` file.
+
+Deactivate the environment at any time with:
+```bash
+conda deactivate
+```
 
 ## Running the autograder locally
 All assignment code is in the `src/` subirectory.  You will submit only the
@@ -130,6 +183,50 @@ creating an account for yourself):
 <img src="README_media/6.png">
 7. Recompile the document.
 <img src="README_media/7.png">
+
+# Mountaincar
+
+The following sections detail some general notes for working with `mountaincar`, including setup, and
+various dependency requirements.
+
+
+### Training agent with your RL Implementation
+
+To train the mountaincar agent with your RL implmentations,
+
+```bash
+# MCValueIteration
+python train.py --agent value-iteration
+
+# Tabular Q-Learning
+python train.py --agent Tabular
+
+# Function Approximation Q-Learning
+python train.py --agent function-approximation
+
+# Constrained Q-Learning
+python train.py --agent constrained
+```
+
+This will save the resulting policy, Q values, or weights in your assignment directory. 
+
+## Visualizing the Trained Agent
+
+To visualize the agent trained with your RL implementations,
+
+```bash
+# Agent trained with MCValueIteration
+python mountaincar.py --agent value-iteration
+
+# Agent trained with Tabular Q-Learning
+python mountaincar.py --agent Tabular
+
+# Agent trained with Function Approximation Q-Learning
+python mountaincar.py --agent function-approximation
+
+# Agent trained with Constrained Q-Learning
+python mountaincar.py --agent constrained
+```
 
 Good luck with the assignment!  Remember that you can always submit organized
 and legible handwritten PDFs instead of typeset documents.
