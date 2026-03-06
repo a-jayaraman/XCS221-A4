@@ -1,234 +1,305 @@
 #!/usr/bin/env python3
-import unittest, random, sys, copy, argparse, inspect
+import unittest, argparse, inspect
 from graderUtil import graded, CourseTestRunner, GradedTestCase
-from game import Agent
-from ghostAgents import RandomGhost, DirectionalGhost
-import pacman, time, layout, textDisplay
-textDisplay.SLEEP_TIME = 0
-textDisplay.DRAW_EVERY = 1000
+
+import random, util, collections, json, math
+import numpy as np
 
 # Import student submission
 import submission
-
-# BEGIN_HIDE
-# END_HIDE
 
 #############################################
 # HELPER FUNCTIONS FOR CREATING TEST INPUTS #
 #############################################
 
-SEED = 'testing' # random seed at the beginning of each question for more fairness in grading...
-
-def run(layname, pac, ghosts, nGames = 1, name = 'games'):
-  """
-  Runs a few games and outputs their statistics.
-  """
-
-  starttime = time.time()
-  lay = layout.getLayout(layname, 3)
-  disp = textDisplay.NullGraphics()
-
-  print(('*** Running %s on' % name, layname,'%d time(s).' % nGames))
-  games = pacman.runGames(lay, pac, ghosts, disp, nGames, False, catchExceptions=False)
-  print(('*** Finished running %s on' % name, layname,'after %d seconds.' % (time.time() - starttime)))
-
-  stats = {'time': time.time() - starttime, 'wins': [g.state.isWin() for g in games].count(True), 'games': games, 'scores': [g.state.getScore() for g in games], 'timeouts': [g.agentTimeout for g in games].count(True)}
-  print(('*** Won %d out of %d games. Average score: %f ***' % (stats['wins'], len(games), sum(stats['scores']) * 1.0 / len(games))))
-
-  return stats
-
-# BEGIN_HIDE
-# END_HIDE
-
-def comparison_checking(theirPac, ourPacOptions, agentName):
-  """
-  Skeleton used for question 2, 3 and 4...
-
-  Takes in their Pacman agent, wraps it in ours, and assigns points.
-  """
-  print('Running our grader (hidden from you)...')
-  random.seed(SEED)
-  offByOne = False
-  partialPlyBug = False
-  totalSuboptimal = 0
-  timeout = False
-
-  # BEGIN_HIDE
-  # END_HIDE
-
-  return timeout, offByOne, partialPlyBug, totalSuboptimal
-
-def runq4():
-  """
-  Runs their expectimax agent a few times and checks for victory!
-  """
-  random.seed(SEED)
-  nGames = 20
-
-  print(('Running your agent %d times to compute the average score...' % nGames))
-  print(('The timeout message (if any) is obtained by running the game once, rather than %d times' % nGames))
-  params = '-l smallClassic -p ExpectimaxAgent -a evalFn=better -q -n %d -c' % nGames
-  games = pacman.runGames(**pacman.readCommand(params.split(' ')))
-  timeouts = [game.agentTimeout for game in games].count(True)
-  wins = [game.state.isWin() for game in games].count(True)
-  averageWinScore = 0
-  varianceWinScore = 0
-  if wins >= nGames / 2:
-    scores = [game.state.getScore() for game in games if game.state.isWin()]
-    averageWinScore = sum(scores) / len(scores)
-    varianceWinScore = sum((score - averageWinScore) ** 2 for score in scores) / len(scores)
-  print(('Average score of winning games: %d \n' % averageWinScore))
-  print(('Score variance of winning games: %d \n' % varianceWinScore))
-  return timeouts, wins, averageWinScore, varianceWinScore
-
-class TestCase_A4(GradedTestCase):
-  def setUp(self):
-    self.gamePlay = {}
-
-  def timeout_test(self, agentName):
-    stats = {}
-    if agentName == 'alphabeta':
-      stats = run('smallClassic', submission.AlphaBetaAgent(depth=2), [DirectionalGhost(i + 1) for i in range(2)], name='%s (depth %d)' % ('alphabeta', 2))
-    elif agentName == 'minimax':
-      stats = run('smallClassic', submission.MinimaxAgent(depth=2), [DirectionalGhost(i + 1) for i in range(2)], name='%s (depth %d)' % ('minimax', 2))
-    else:
-      stats = run('smallClassic', submission.ExpectimaxAgent(depth=2), [DirectionalGhost(i + 1) for i in range(2)], name='%s (depth %d)' % ('expectimax', 2))
-    print(agentName)
-    print(stats['timeouts'])
-    self.assertLessEqual(stats['timeouts'], 0,
-                       msg=f'Your {agentName} agent timed out on smallClassic.  No autograder feedback will be provided.')
-
-  def OBOB_test(self, agentName):
-    if agentName not in self.gamePlay:
-      if agentName == 'minimax':
-        self.gamePlay[agentName] = comparison_checking(submission.MinimaxAgent(depth=2), {}, agentName)
-      elif agentName == 'alphabeta':
-        self.gamePlay[agentName] =  comparison_checking(submission.AlphaBetaAgent(depth=2), {agentName: 'True'}, agentName)
-      elif agentName == 'expectimax':
-        self.gamePlay[agentName] = comparison_checking(submission.ExpectimaxAgent(depth=2), {agentName: 'True'}, agentName)
-      else:
-        raise Exception("Unexpected agent name: " + agentName)
-
-    timeout, offByOne, partialPlyBug, totalSuboptimal = self.gamePlay[agentName]
-    self.assertFalse(timeout, msg=f'Your {agentName} agent timed out on smallClassic.  No autograder feedback will be provided.')
-    self.assertFalse(offByOne, 'Depth off by 1')
-
-  def search_depth_test(self, agentName):
-    if agentName not in self.gamePlay:
-      if agentName == 'minimax':
-        self.gamePlay[agentName] = comparison_checking(submission.MinimaxAgent(depth=2), {}, agentName)
-      elif agentName == 'alphabeta':
-        self.gamePlay[agentName] =  comparison_checking(submission.AlphaBetaAgent(depth=2), {agentName: 'True'}, agentName)
-      elif agentName == 'expectimax':
-        self.gamePlay[agentName] = comparison_checking(submission.ExpectimaxAgent(depth=2), {agentName: 'True'}, agentName)
-      else:
-        raise Exception("Unexpected agent name: " + agentName)
-
-    timeout, offByOne, partialPlyBug, totalSuboptimal = self.gamePlay[agentName]
-    self.assertFalse(timeout, msg=f'Your {agentName} agent timed out on smallClassic.  No autograder feedback will be provided.')
-    self.assertFalse(partialPlyBug, msg='Incomplete final search ply bug')
-
-  def suboptimal_test(self, agentName):
-    if agentName not in self.gamePlay:
-      if agentName == 'minimax':
-        self.gamePlay[agentName] = comparison_checking(submission.MinimaxAgent(depth=2), {}, agentName)
-      elif agentName == 'alphabeta':
-        self.gamePlay[agentName] =  comparison_checking(submission.AlphaBetaAgent(depth=2), {agentName: 'True'}, agentName)
-      elif agentName == 'expectimax':
-        self.gamePlay[agentName] = comparison_checking(submission.ExpectimaxAgent(depth=2), {agentName: 'True'}, agentName)
-      else:
-        raise Exception("Unexpected agent name: " + agentName)
-
-    timeout, offByOne, partialPlyBug, totalSuboptimal = self.gamePlay[agentName]
-    self.assertFalse(timeout, msg=f'Your {agentName} agent timed out on smallClassic.  No autograder feedback will be provided.')
-    self.assertLessEqual(totalSuboptimal, 0, msg=f'Suboptimal moves: {totalSuboptimal}')
 
 #########
 # TESTS #
 #########
 
-class Test_1b(TestCase_A4):
-  @graded(timeout=10)
+class Test_3a(GradedTestCase):
+
+  @graded()
   def test_0(self):
-    """1b-0-basic:  Tests minimax for timeout on smallClassic."""
-    self.timeout_test('minimax')
-
-  @graded(timeout=10, is_hidden=True)
-  def test_1(self):
-    """1b-1-hidden:  Tests minimax for off by one bug on smallClassic."""
-    self.OBOB_test('minimax')
-
-  @graded(timeout=10, is_hidden=True)
-  def test_2(self):
-    """1b-2-hidden:  Tests minimax for search depth bug on smallClassic."""
-    self.search_depth_test('minimax')
-
-  @graded(timeout=10, is_hidden=True)
-  def test_3(self):
-    """1b-3-hidden:  Tests minimax for suboptimal moves on smallClassic."""
-    self.suboptimal_test('minimax')
-
-class Test_2a(TestCase_A4):
-  @graded(timeout=10)
-  def test_0(self):
-    """2a-0-basic:  Tests alphabeta for timeout on smallClassic."""
-    self.timeout_test('alphabeta')
-
-  @graded(timeout=10, is_hidden=True)
-  def test_1(self):
-    """2a-1-hidden:  Tests alphabeta for off by one bug on smallClassic."""
-    self.OBOB_test('alphabeta')
-
-  @graded(timeout=10, is_hidden=True)
-  def test_2(self):
-    """2a-2-hidden:  Tests alphabeta for search depth bug on smallClassic."""
-    self.search_depth_test('alphabeta')
-
-  @graded(timeout=10, is_hidden=True)
-  def test_3(self):
-    """2a-3-hidden:  Tests alphabeta for suboptimal moves on smallClassic."""
-    self.suboptimal_test('alphabeta')
-
-class Test_3b(TestCase_A4):
-  @graded(timeout=10)
-  def test_0(self):
-    """3b-0-basic:  Tests expectimax for timeout on smallClassic."""
-    self.timeout_test('expectimax')
-
-  @graded(timeout=10, is_hidden=True)
-  def test_1(self):
-    """3b-1-hidden:  Tests expectimax for off by one bug on smallClassic."""
-    self.OBOB_test('expectimax')
-
-  @graded(timeout=10, is_hidden=True)
-  def test_2(self):
-    """3b-2-hidden:  Tests expectimax for search depth bug on smallClassic."""
-    self.search_depth_test('expectimax')
-
-  @graded(timeout=10, is_hidden=True)
-  def test_3(self):
-    """3b-3-hidden:  Tests expectimax for suboptimal moves on smallClassic."""
-    self.suboptimal_test('expectimax')
-
-class Test_4a(TestCase_A4):
-  @graded(timeout=10,
-          is_extra_credit=True,
-          leaderboard_col_name='Average Score (20 games)')
-  def test_0(self, set_leaderboard_value):
-    """4a-0-basic:  1 extra credit point per 100 point increase above 1300."""
-    timeouts, wins, averageWinScore, varianceWinScore = runq4()
-
-    self.assertLessEqual(timeouts, 0, msg='Agent timed out on smallClassic with betterEvaluationFunction. No autograder feedback will be provided.')
-    self.assertGreater(wins, 0, msg='Your better evaluation function never won any games.')
-
-    extra_credit = min((averageWinScore - 1300) // 100, 5)
+    """3a-0-basic: Basic test of VI on problem 1."""
     
-    self.assertGreater(extra_credit, 0, msg=f'A valid extra credit should be higher than 0. Extra credit received: {extra_credit}')
+    mdp = util.NumberLineMDP()
+    pi = submission.run_VI_over_numberLine(mdp)
+    gold = {
+        -1: 1,
+        1: 2,
+        0: 2
+    }
+    for key in pi:
+        self.assertEqual(pi[key], gold[key], msg=f"Incorrect pi for the state: {key}")
 
-    self.assertGreater(varianceWinScore, 0, msg=f'A valid solution should have some variance. Variance of the win scores: {varianceWinScore}')
+  @graded()
+  def test_1(self):
+    """3a-1-basic: Test on arbitrary n, reward and penalty."""
+    
+    mdp = util.NumberLineMDP(10, 30, -1, 20)
+    pi = submission.run_VI_over_numberLine(mdp)
+    with open("3a-1-gold.json", "r") as f:
+        gold = json.load(f)
 
-    self.earned = int(extra_credit)
-    set_leaderboard_value(averageWinScore)
+    for key in gold:
+        key_i = int(key)
+        self.assertTrue(key_i in pi, msg=f"Optimal policy for state {key} not computed!")
+        self.assertEqual(pi[key_i], gold[key], msg=f"Incorrect pi for the state: {key}")
+
+  @graded(timeout=14, is_hidden=True)
+  def test_2(self):
+    """3a-2-hidden: Hidden test to make sure the code runs fast enough."""
+
+    mdp = util.NumberLineMDP(n=500)
+    pi = submission.run_VI_over_numberLine(mdp)
+    # BEGIN_HIDE
+    # END_HIDE
+
+class Test_3b(GradedTestCase):
+  
+  @graded()
+  def test_0(self):
+    """3b-0-basic: Testing epsilon greedy for getAction."""
+
+    mdp = util.NumberLineMDP()
+    rl = submission.ModelBasedMonteCarlo(mdp.actions, mdp.discount, calcValIterEvery=1, explorationProb=0.2)
+    rl.pi = {
+        -1: 1,
+        1: 2,
+        0: 2
+    }
+    rl.numIters = 2e4
+    counts = {
+        -1: 0,
+        0: 0,
+        1: 0
+    }
+    for _ in range(10000):
+        for state in range(-mdp.n + 1, mdp.n):
+            action = rl.getAction(state)
+            if action == rl.pi[state]:
+                counts[state] += 1
+    for key in counts:
+        self.assertGreaterEqual(counts[key], 8800, msg=f"Too few optimal actions returned for the state {key}")
+        self.assertLessEqual(counts[key], 9200, msg=f"Too few random actions returned for the state {key}")
+
+  @graded()
+  def test_1(self):
+    """3b-1-basic: Casic test of incorporate feedback."""
+
+    mdp = util.NumberLineMDP()
+    rl = submission.ModelBasedMonteCarlo(mdp.actions, mdp.discount, calcValIterEvery=100, explorationProb=0.2)
+    rl.numIters = 1
+    rl.incorporateFeedback(1, 1, 50, 2, True)
+    rl.incorporateFeedback(1, 1, -5, 0, False)
+    rl.numIters = 100
+    rl.incorporateFeedback(-1, 2, 10, -2, True)
+    gold = {1:1, -1:2}
+
+    self.assertEqual(rl.pi, gold, msg=f"Incorrect implementation of incorporateFeedback!")
+
+
+  @graded(is_hidden=True)
+  def test_2(self):
+    """3b-2-hidden: Comprehensive test for incorporateFeedback."""
+
+    mdp = util.NumberLineMDP()
+    rl = submission.ModelBasedMonteCarlo(mdp.actions, mdp.discount, calcValIterEvery=100, explorationProb=0.2)
+    rl.numIters = 1
+    rl.incorporateFeedback(0, 1, -5, 1, False)
+    rl.incorporateFeedback(0, 1, -5, 1, False)
+    rl.incorporateFeedback(0, 1, -5, -1, False)
+    rl.incorporateFeedback(0, 2, -5, 1, False)
+    rl.incorporateFeedback(0, 2, -5, -1, False)
+    rl.incorporateFeedback(1, 1, 50, 2, True)
+    rl.incorporateFeedback(1, 1, 50, 2, True)
+    rl.incorporateFeedback(1, 1, -5, 0, False)
+    rl.incorporateFeedback(1, 2, 50, 2, True)
+    rl.incorporateFeedback(1, 2, -5, 0, False)
+    rl.incorporateFeedback(-1, 1, -5, 0, False)
+    rl.incorporateFeedback(-1, 2, -5, 0, False)
+    rl.numIters = 100
+    rl.incorporateFeedback(-1, 2, 10, -2, True)
+    # BEGIN_HIDE
+    # END_HIDE
+        
+  @graded(is_hidden=True)
+  def test_3(self):
+    """3b-3-hidden: Edge case handling."""
+
+    mdp = util.NumberLineMDP()
+    rl = submission.ModelBasedMonteCarlo(mdp.actions, mdp.discount, calcValIterEvery=1, explorationProb=0.2)
+    counts = dict()
+    for state in range(-mdp.n, mdp.n + 1):
+        counts[state] = 0
+    for _ in range(10000):
+        for state in counts:
+            action = rl.getAction(state)
+            if action == 1:
+                counts[state] += 1
+    # BEGIN_HIDE
+    # END_HIDE
+
+
+class Test_4a(GradedTestCase):
+  
+  @graded()
+  def test_0(self):
+    """4a-0-basic: Basic test for incorporateFeedback."""
+
+    mdp = util.NumberLineMDP()
+    rl = submission.TabularQLearning(mdp.actions, mdp.discount, explorationProb=0.15)
+    rl.incorporateFeedback(0, 1, -5, 1, False)
+    self.assertEqual(0, rl.Q[(1, 2)])
+    self.assertEqual(0, rl.Q[(1, 1)])
+    self.assertEqual(-0.5, rl.Q[(0, 1)])
+    
+    rl.incorporateFeedback(1, 1, 50, 2, True)
+    self.assertEqual(5.0, rl.Q[(1,1)])
+    self.assertEqual(0, rl.Q[(1,2)])
+    self.assertEqual(-0.5, rl.Q[(0,1)])
+
+    rl.incorporateFeedback(-1, 2, -5, 0, False)
+    self.assertEqual(5.0, rl.Q[(1, 1)])
+    self.assertEqual(0, rl.Q[(1, 2)])
+    self.assertEqual(-0.5, rl.Q[(0, 1)])
+    self.assertEqual(0, rl.Q[(0, 2)])
+    self.assertEqual(-0.5, rl.Q[(-1, 2)])
+
+  @graded()
+  def test_1(self):
+    """4a-1-basic: Basic test for getAction."""
+
+    mdp = util.NumberLineMDP()
+    rl = submission.TabularQLearning(mdp.actions, mdp.discount, explorationProb=0.15)
+    rl.incorporateFeedback(0, 1, -5, 1, False)
+    rl.incorporateFeedback(0, 1, -5, 1, False)
+    rl.incorporateFeedback(0, 1, -5, -1, False)
+    rl.incorporateFeedback(0, 2, -5, 1, False)
+    rl.incorporateFeedback(0, 2, -5, -1, False)
+    rl.incorporateFeedback(1, 1, 50, 2, True)
+    rl.incorporateFeedback(1, 1, 50, 2, True)
+    rl.incorporateFeedback(1, 1, -5, 0, False)
+    rl.incorporateFeedback(1, 2, 50, 2, True)
+    rl.incorporateFeedback(1, 2, -5, 0, False)
+    rl.incorporateFeedback(-1, 1, -5, 0, False)
+    rl.incorporateFeedback(-1, 1, 10, -2, True)
+    rl.incorporateFeedback(-1, 2, -5, 0, False)
+    pi = {
+        -1: 1,
+        0: 2,
+        1: 1
+    }
+    for state in range(-mdp.n+1, mdp.n):
+        self.assertEqual(pi[state], rl.getAction(state, explore=False), msg=f"Incorrect greedy action with the state {state}")
+
+  @graded(is_hidden=True)
+  def test_2(self):
+    """4a-2-hidden: Hidden test for getAction."""
+
+    mdp = util.NumberLineMDP()
+    rl = submission.TabularQLearning(mdp.actions, mdp.discount, explorationProb=0.15)
+    rl.incorporateFeedback(0, 1, -5, 1, False)
+    rl.incorporateFeedback(0, 1, -5, 1, False)
+    rl.incorporateFeedback(0, 1, -5, -1, False)
+    rl.incorporateFeedback(0, 2, -5, 1, False)
+    rl.incorporateFeedback(0, 2, -5, -1, False)
+    rl.incorporateFeedback(1, 1, 50, 2, True)
+    rl.incorporateFeedback(1, 1, 50, 2, True)
+    rl.incorporateFeedback(1, 1, -5, 0, False)
+    rl.incorporateFeedback(1, 2, 50, 2, True)
+    rl.incorporateFeedback(1, 2, -5, 0, False)
+    rl.incorporateFeedback(-1, 1, -5, 0, False)
+    rl.incorporateFeedback(-1, 1, 10, -2, True)
+    rl.incorporateFeedback(-1, 2, -5, 0, False)
+    # BEGIN_HIDE
+    # END_HIDE
+
+
+class Test_4b(GradedTestCase):
+
+  @graded()
+  def test_0(self):
+    """4b-0-basic: Basic test of fourierFeatureExtractor."""
+
+    feature = submission.fourierFeatureExtractor((0.5, 0.3), 1)
+    gold = np.load("4b-0-gold.npy", allow_pickle=True)
+    self.assertEqual(gold.size, feature.size, f"Returned feature does not have the correct dimension!")
+    gold_sorted = np.sort(gold)
+    feature_sorted = np.sort(feature)
+    for i in range(feature.size):
+        self.assertTrue(math.isclose(feature_sorted[i], gold_sorted[i], abs_tol=1e-6), msg=f"Wrong value for an element of the feature: expected {str(gold_sorted[i])} but got {str(feature_sorted[i])}")
+
+
+class Test_4c(GradedTestCase):
+
+  @graded()
+  def test_0(self):
+    """4c-0-basic: Basic tests for getQ on FA."""
+
+    mdp = util.ContinuousGymMDP("MountainCar-v0", discount=0.999, timeLimit=1000)
+    rl = submission.FunctionApproxQLearning(36,
+        lambda s, a: submission.fourierFeatureExtractor(s, a, maxCoeff=5, scale=[1, 15]),
+        mdp.actions, mdp.discount, explorationProb=0.2)
+    rl.W = np.zeros((36, 3))
+    rl.incorporateFeedback((0, 0), 1, -1, (-0.2, -0.01), False)
+    rl.incorporateFeedback((0.7, -0.03), 2, -1, (0.8, -0.01), False)
+    rl.incorporateFeedback((-0.3, -0.05), 0, -1, (-0.4, -0.03), False)
+
+    self.assertTrue(math.isclose(rl.getQ((0.2, -0.02), 1), -0.0074065262637628875, abs_tol=1e-6), msg=f"Wrong Q value computed for given state and action!")
+
+  @graded()
+  def test_1(self):
+    """4c-1-basic: Basic tests for getAction on FA."""
+
+    mdp = util.ContinuousGymMDP("MountainCar-v0", discount=0.999, timeLimit=1000)
+    rl = submission.FunctionApproxQLearning(36,
+        lambda s, a: submission.fourierFeatureExtractor(s, a, maxCoeff=5, scale=[1, 15]),
+        mdp.actions, mdp.discount, explorationProb=0.2)
+    rl.W = np.zeros((36, 3))
+    rl.incorporateFeedback((0, 0), 1, -1, (-0.2, -0.01), False)
+    rl.incorporateFeedback((0.7, -0.03), 2, -1, (0.8, -0.01), False)
+    rl.incorporateFeedback((-0.3, -0.05), 0, -1, (-0.4, -0.03), False)
+
+    action = rl.getAction((0.2, -0.02), explore=False)
+    self.assertEqual(0, action, msg=f"Wrong action based on current weight!")
+    
+    action = rl.getAction((1, 0.03), explore=False)
+    self.assertEqual(2, action, msg=f"Wrong action based on current weight!")
+    
+    action = rl.getAction((-0.6, -0.06), explore=False)
+    self.assertEqual(0, action, msg=f"Wrong action based on current weight!")
+
+
+  @graded(timeout=-1)
+  def test_2(self):
+    """4c-2-basic: Basic tests for incorporateFeedback on FA."""
+
+    mdp = util.ContinuousGymMDP("MountainCar-v0", discount=0.999, timeLimit=1000)
+    rl = submission.FunctionApproxQLearning(36,
+        lambda s, a: submission.fourierFeatureExtractor(s, a, maxCoeff=5, scale=[1, 15]),
+        mdp.actions, mdp.discount, explorationProb=0.2)
+    rl.W = np.zeros((36, 3))
+    rl.incorporateFeedback((0, 0), 1, -1, (-0.2, -0.01), False)
+    rl.incorporateFeedback((0.7, -0.03), 2, -1, (0.8, -0.01), False)
+    rl.incorporateFeedback((-0.3, -0.05), 0, -1, (-0.4, -0.03), False)
+    gold = np.load("4c-2-gold.npy", allow_pickle=True)
+        
+    for i in range(36):
+        self.assertTrue(any(np.all(np.isclose(gold[i], rl.W[j], atol=1e-6)) for j in range(36)), msg="Weight update incorrect!")
+        self.assertTrue(any(np.all(np.isclose(gold[j], rl.W[i], atol=1e-6)) for j in range(36)), msg="Weight update incorrect!")
+
+
+class Test_5c(GradedTestCase):
+
+    @graded(timeout=60)
+    def test_0(self):
+        """5c-0-helper: Helper function to compare optimal policies over max speed constraints."""
+
+        submission.compare_MDP_Strategies(submission.mdp1, submission.mdp2)
+
+        self.skipTest("This test case is a helper function for students.")
 
 def getTestCaseForTestID(test_id):
   question, part, _ = test_id.split('-')

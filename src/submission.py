@@ -1,220 +1,340 @@
-from util import manhattanDistance
-from game import Directions
-import random, util
+import math, random
+from collections import defaultdict
+from typing import List, Callable, Tuple, Dict, Any, Optional, Iterable, Set
+import gymnasium as gym
+import numpy as np
 
-from game import Agent
-# BEGIN_HIDE
-# END_HIDE
+import util
+from util import ContinuousGymMDP, StateT, ActionT
+from custom_mountain_car import CustomMountainCarEnv
 
-class ReflexAgent(Agent):
-  """
-    A reflex agent chooses an action at each choice point by examining
-    its alternatives via a state evaluation function.
+############################################################
+# Problem 3a
+# Implementing Value Iteration on Number Line (from Problem 1)
+'''
+Given transition probabilities and rewards, computes and returns V and
+the optimal policy pi for each state.
+- succAndRewardProb: Dictionary mapping tuples of (state, action) to a list of (nextState, prob, reward) Tuples.
+- Returns: Dictionary mapping each state to an action.
+'''
+def valueIteration(succAndRewardProb: Dict[Tuple[StateT, ActionT], List[Tuple[StateT, float, float]]], discount: float, epsilon: float = 0.001):
+    # Define a mapping from states to Set[Actions] so we can determine all the actions that can be taken from s.
+    # You may find this useful in your approach.
+    stateActions = defaultdict(set)
+    for state, action in succAndRewardProb.keys():
+        stateActions[state].add(action)
 
-    The code below is provided as a guide.  You are welcome to change
-    it in any way you see fit, so long as you don't touch our method
-    headers.
-  """
-  def __init__(self):
-    self.lastPositions = []
-    self.dc = None
+    def computeQ(V: Dict[StateT, float], state: StateT, action: ActionT) -> float:
+        # Return Q(state, action) based on V(state)
+        pass
+        # ### START CODE HERE ###
+        # ### END CODE HERE ###
 
+    def computePolicy(V: Dict[StateT, float]) -> Dict[StateT, ActionT]:
+        # Return the policy given V.
+        pass
+        # ### START CODE HERE ###
+        # ### END CODE HERE ###
 
-  def getAction(self, gameState):
-    """
-    getAction chooses among the best options according to the evaluation function.
+    print('Running valueIteration...')
+    V = defaultdict(float) # This will return 0 for states not seen (handles terminal states)
+    numIters = 0
+    while True:
+        newV = defaultdict(float) # This will return 0 for states not seen (handles terminal states)
+        # update V values using the computeQ function above.
+        # repeat until the V values for all states converge (changes between iterations are less than epsilon).
+        # ### START CODE HERE ###
+        # ### END CODE HERE ###
+        V = newV
+        numIters += 1
+    V_opt = V
+    print(("valueIteration: %d iterations" % numIters))
+    return computePolicy(V_opt)
 
-    getAction takes a GameState and returns some Directions.X for some X in the set {North, South, West, East, Stop}
-    ------------------------------------------------------------------------------
-    Description of GameState and helper functions:
+############################################################
+# Problem 3b
+# Model-Based Monte Carlo
 
-    A GameState specifies the full game state, including the food, capsules,
-    agent configurations and score changes. In this function, the |gameState| argument
-    is an object of GameState class. Following are a few of the helper methods that you
-    can use to query a GameState object to gather information about the present state
-    of Pac-Man, the ghosts and the maze.
+# Runs value iteration algorithm on the number line MDP
+# and prints out optimal policy for each state.
+def run_VI_over_numberLine(mdp: util.NumberLineMDP):
+    succAndRewardProb = {
+        (-mdp.n + 1, 1): [(-mdp.n + 2, 0.2, mdp.penalty), (-mdp.n, 0.8, mdp.leftReward)],
+        (-mdp.n + 1, 2): [(-mdp.n + 2, 0.3, mdp.penalty), (-mdp.n, 0.7, mdp.leftReward)],
+        (mdp.n - 1, 1): [(mdp.n - 2, 0.8, mdp.penalty), (mdp.n, 0.2, mdp.rightReward)],
+        (mdp.n - 1, 2): [(mdp.n - 2, 0.7, mdp.penalty), (mdp.n, 0.3, mdp.rightReward)]
+    }
 
-    gameState.getLegalActions():
-        Returns the legal actions for the agent specified. Returns Pac-Man's legal moves by default.
+    for s in range(-mdp.n + 2, mdp.n - 1):
+        succAndRewardProb[(s, 1)] = [(s+1, 0.2, mdp.penalty), (s - 1, 0.8, mdp.penalty)]
+        succAndRewardProb[(s, 2)] = [(s+1, 0.3, mdp.penalty), (s - 1, 0.7, mdp.penalty)]
 
-    gameState.generateSuccessor(agentIndex, action):
-        Returns the successor state after the specified agent takes the action.
-        Pac-Man is always agent 0.
-
-    gameState.getPacmanState():
-        Returns an AgentState object for pacman (in game.py)
-        state.configuration.pos gives the current position
-        state.getDirection() gives the travel vector
-
-    gameState.getGhostStates():
-        Returns list of AgentState objects for the ghosts
-
-    gameState.getNumAgents():
-        Returns the total number of agents in the game
-
-    gameState.getScore():
-        Returns the score corresponding to the current state of the game
-
-
-    The GameState class is defined in pacman.py and you might want to look into that for
-    other helper methods, though you don't need to.
-    """
-    # Collect legal moves and successor states
-    legalMoves = gameState.getLegalActions()
-
-    # Choose one of the best actions
-    scores = [self.evaluationFunction(gameState, action) for action in legalMoves]
-    bestScore = max(scores)
-    bestIndices = [index for index in range(len(scores)) if scores[index] == bestScore]
-    chosenIndex = random.choice(bestIndices) # Pick randomly among the best
-
-    # BEGIN_HIDE
-    # END_HIDE
-
-    return legalMoves[chosenIndex]
-
-  def evaluationFunction(self, currentGameState, action):
-    """
-    The evaluation function takes in the current and proposed successor
-    GameStates (pacman.py) and returns a number, where higher numbers are better.
-
-    The code below extracts some useful information from the state, like the
-    remaining food (oldFood) and Pacman position after moving (newPos).
-    newScaredTimes holds the number of moves that each ghost will remain
-    scared because of Pacman having eaten a power pellet.
-    """
-    # Useful information you can extract from a GameState (pacman.py)
-    successorGameState = currentGameState.generatePacmanSuccessor(action)
-    newPos = successorGameState.getPacmanPosition()
-    oldFood = currentGameState.getFood()
-    newGhostStates = successorGameState.getGhostStates()
-    newScaredTimes = [ghostState.scaredTimer for ghostState in newGhostStates]
-
-    # BEGIN_HIDE
-    # END_HIDE
-    return successorGameState.getScore()
+    pi = valueIteration(succAndRewardProb, mdp.discount)
+    return pi
 
 
-def scoreEvaluationFunction(currentGameState):
-  """
-    This default evaluation function just returns the score of the state.
-    The score is the same one displayed in the Pacman GUI.
+class ModelBasedMonteCarlo(util.RLAlgorithm):
+    def __init__(self, actions: List[ActionT], discount: float, calcValIterEvery: int = 10000,
+                 explorationProb: float = 0.2,) -> None:
+        self.actions = actions
+        self.discount = discount
+        self.calcValIterEvery = calcValIterEvery
+        self.explorationProb = explorationProb
+        self.numIters = 0
 
-    This evaluation function is meant for use with adversarial search agents
-    (not reflex agents).
-  """
-  return currentGameState.getScore()
+        # (state, action) -> {nextState -> ct} for all nextState
+        self.tCounts = defaultdict(lambda: defaultdict(int))
+        # (state, action) -> {nextState -> totalReward} for all nextState
+        self.rTotal = defaultdict(lambda: defaultdict(float))
 
-class MultiAgentSearchAgent(Agent):
-  """
-    This class provides some common elements to all of your
-    multi-agent searchers.  Any methods defined here will be available
-    to the MinimaxPacmanAgent, AlphaBetaPacmanAgent & ExpectimaxPacmanAgent.
+        self.pi = {} # Optimal policy for each state. state -> action
 
-    You *do not* need to make any changes here, but you can if you want to
-    add functionality to all your adversarial search agents.  Please do not
-    remove anything, however.
+    # This algorithm will produce an action given a state.
+    # Here we use the epsilon-greedy algorithm: with probability |explorationProb|, take a random action.
+    # ** Important ** due to explorationProb being quite small you should avoid querying for random numbers if not exploring,
+    # to avoid getting stuck in a local optima!
+    # Should return random action if the given state is not in self.pi.
+    # The input boolean |explore| indicates whether the RL algorithm is in train or test time. If it is false (test), we
+    # should always follow the policy if available.
+    def getAction(self, state: StateT, explore: bool = True) -> ActionT:
+        if explore:
+            self.numIters += 1
+        explorationProb = self.explorationProb
+        if self.numIters < 2e4: # Always explore
+            explorationProb = 1.0
+        elif self.numIters > 1e6: # Lower the exploration probability by a logarithmic factor.
+            explorationProb = explorationProb / math.log(self.numIters - 100000 + 1)
+        # ### START CODE HERE ###
+        # ### END CODE HERE ###
 
-    Note: this is an abstract class: one that should not be instantiated.  It's
-    only partially specified, and designed to be extended.  Agent (game.py)
-    is another abstract class.
-  """
+    # We will call this function with (s, a, r, s'), which is used to update tCounts and rTotal.
+    # For every self.calcValIterEvery steps, runs value iteration after estimating succAndRewardProb.
+    def incorporateFeedback(self, state: StateT, action: ActionT, reward: int, nextState: StateT, terminal: bool):
 
-  def __init__(self, evalFn = 'scoreEvaluationFunction', depth = '2'):
-    self.index = 0 # Pacman is always agent index 0
-    self.evaluationFunction = util.lookup(evalFn, globals())
-    self.depth = int(depth)
+        self.tCounts[(state, action)][nextState] += 1
+        self.rTotal[(state, action)][nextState] += reward
 
-######################################################################################
-# Problem 1b: implementing minimax
+        if self.numIters % self.calcValIterEvery == 0:
+            # Estimate succAndRewardProb based on self.tCounts and self.rTotal.
+            # Then run valueIteration and update self.pi.
+            succAndRewardProb = defaultdict(list)
+            # ### START CODE HERE ###
+            # ### END CODE HERE ###
 
-class MinimaxAgent(MultiAgentSearchAgent):
-  """
-    Your minimax agent (problem 1)
-  """
+############################################################
+# Problem 4a
+# Performs Tabular Q-learning. Read util.RLAlgorithm for more information.
+'''
+- actions: the list of valid actions
+- discount: a number between 0 and 1, which determines the discount factor
+- explorationProb: the epsilon value indicating how frequently the policy returns a random action
+- intialQ: the value for intializing Q values.
+'''
+class TabularQLearning(util.RLAlgorithm):
+    def __init__(self, actions: List[ActionT], discount: float,
+                 explorationProb: float = 0.2, initialQ: float = 0):
+        self.actions = actions
+        self.discount = discount
+        self.explorationProb = explorationProb
+        self.Q = defaultdict(lambda: initialQ)
+        self.numIters = 0
 
-  def getAction(self, gameState):
-    """
-      Returns the minimax action from the current gameState using self.depth
-      and self.evaluationFunction. Terminal states can be found by one of the following:
-      pacman won, pacman lost or there are no legal moves.
+    # This algorithm will produce an action given a state.
+    # Here we use the epsilon-greedy algorithm: with probability |explorationProb|, take a random action.
+    # ** Important ** due to explorationProb being quite small you should avoid querying for random numbers if not exploring,
+    # to avoid getting stuck in a local optima!
+    # The input boolean |explore| indicates whether the RL algorithm is in train or test time. If it is false (test), we
+    # should always choose the maximum Q-value action.
+    def getAction(self, state: StateT, explore: bool = True) -> ActionT:
+        if explore:
+            self.numIters += 1
+        explorationProb = self.explorationProb
+        if self.numIters < 2e4: # explore
+            explorationProb = 1.0
+        elif self.numIters > 1e5: # Lower the exploration probability by a logarithmic factor.
+            explorationProb = explorationProb / math.log(self.numIters - 100000 + 1)
 
-      Here are some method calls that might be useful when implementing minimax.
+        # ### START CODE HERE ###
+        # ### END CODE HERE ###
 
-      gameState.getLegalActions(agentIndex):
-        Returns a list of legal actions for an agent
-        agentIndex=0 means Pacman, ghosts are >= 1
+    # Call this function to get the step size to update the Q-values.
+    def getStepSize(self) -> float:
+        return 0.1
 
-      gameState.generateSuccessor(agentIndex, action):
-        Returns the successor game state after an agent takes an action
+    # We will call this function with (s, a, r, s'), which you should use to update |Q|.
+    # Note that if s' is a terminal state, then terminal will be True.  Remember to check for this.
+    # You should update the Q values using self.getStepSize()
+    def incorporateFeedback(self, state: StateT, action: ActionT, reward: float, nextState: StateT, terminal: bool) -> None:
+        pass
+        # ### START CODE HERE ###
+        # ### END CODE HERE ###
 
-      gameState.getNumAgents():
-        Returns the total number of agents in the game
+############################################################
+# Problem 4b: Fourier feature extractor
 
-      gameState.getScore():
-        Returns the score corresponding to the current state of the game
+def fourierFeatureExtractor(
+        state: StateT,
+        action: ActionT,
+        maxCoeff: int = 5,
+        scale: Optional[Iterable] = None
+    ) -> np.ndarray:
+    '''
+    For state (x, y, z), maxCoeff 2, and scale [2, 1, 1], this should output (in any order):
+    [1, cos(pi * 2x), cos(pi * y), cos(pi * z),
+     cos(pi * (2x + y)), cos(pi * (2x + z)), cos(pi * (y + z)),
+     cos(pi * (4x)), cos(pi * (2y)), cos(pi * (2z)),
+     cos(pi*(4x + y)), cos(pi * (4x + z)), ..., cos(pi * (4x + 2y + 2z))]
+    '''
+    if scale is None:
+        scale = np.ones_like(state)
+    features = None
 
-      gameState.isWin():
-        Returns True if it's a winning state
+    # Below, implement the fourier feature extractor as similar to the doc string provided.
+    # The return shape should be 1 dimensional ((maxCoeff+1)^(len(state)),).
+    #
+    # HINT: refer to util.polynomialFeatureExtractor as a guide for
+    # doing efficient arithmetic broadcasting in numpy.
 
-      gameState.isLose():
-        Returns True if it's a losing state
-
-      self.depth:
-        The depth to which search should continue
-
-    """
-    pass
     # ### START CODE HERE ###
     # ### END CODE HERE ###
 
-######################################################################################
-# Problem 2a: implementing alpha-beta
+    return features
 
-class AlphaBetaAgent(MultiAgentSearchAgent):
-  """
-    Your minimax agent with alpha-beta pruning (problem 2)
-  """
+############################################################
+# Problem 4c: Q-learning with Function Approximation
+# Performs Function Approximation Q-learning. Read util.RLAlgorithm for more information.
+'''
+- featureDim: the dimensionality of the output of the feature extractor
+- featureExtractor: a function that takes a state and action and returns a numpy array representing the feature.
+- actions: the list of valid actions
+- discount: a number between 0 and 1, which determines the discount factor
+- explorationProb: the epsilon value indicating how frequently the policy returns a random action
+'''
+class FunctionApproxQLearning(util.RLAlgorithm):
+    def __init__(self, featureDim: int, featureExtractor: Callable, actions: List[int],
+                 discount: float, explorationProb=0.2):
+        self.featureDim = featureDim
+        self.featureExtractor = featureExtractor
+        self.actions = actions
+        self.discount = discount
+        self.explorationProb = explorationProb
+        self.W = np.random.standard_normal(size=(featureDim, len(actions)))
+        self.numIters = 0
 
-  def getAction(self, gameState):
-    """
-      Returns the minimax action using self.depth and self.evaluationFunction
-    """
-    pass
-    # ### START CODE HERE ###
-    # ### END CODE HERE ###
+    def getQ(self, state: np.ndarray, action: int) -> float:
+        pass
+        # ### START CODE HERE ###
+        # ### END CODE HERE ###
 
-######################################################################################
-# Problem 3b: implementing expectimax
+    # This algorithm will produce an action given a state.
+    # Here we use the epsilon-greedy algorithm: with probability |explorationProb|, take a random action.
+    # ** Important ** due to explorationProb being quite small you should avoid querying for random numbers if not exploring,
+    # to avoid getting stuck in a local optima!
+    # The input boolean |explore| indicates whether the RL algorithm is in train or test time. If it is false (test), we
+    # should always choose the maximum Q-value action.
+    def getAction(self, state: np.ndarray, explore: bool = True) -> int:
+        if explore:
+            self.numIters += 1
+        explorationProb = self.explorationProb
+        if self.numIters < 2e4: # Always explore
+            explorationProb = 1.0
+        elif self.numIters > 1e5: # Lower the exploration probability by a logarithmic factor.
+            explorationProb = explorationProb / math.log(self.numIters - 100000 + 1)
 
-class ExpectimaxAgent(MultiAgentSearchAgent):
-  """
-    Your expectimax agent (problem 3)
-  """
+        # ### START CODE HERE ###
+        # ### END CODE HERE ###
 
-  def getAction(self, gameState):
-    """
-      Returns the expectimax action using self.depth and self.evaluationFunction
+    # Call this function to get the step size to update the weights.
+    def getStepSize(self) -> float:
+        return 0.005 * (0.99)**(self.numIters / 500)
 
-      All ghosts should be modeled as choosing uniformly at random from their
-      legal moves.
-    """
-    pass
-    # ### START CODE HERE ###
-    # ### END CODE HERE ###
+    # We will call this function with (s, a, r, s'), which you should use to update |weights|.
+    # Note that if s' is a terminal state, then terminal will be True.  Remember to check for this.
+    # You should update W using self.getStepSize()
+    def incorporateFeedback(self, state: np.ndarray, action: int, reward: float, nextState: np.ndarray, terminal: bool) -> None:
+        pass
+        # ### START CODE HERE ###
+        # ### END CODE HERE ###
 
-######################################################################################
-# Problem 4a (extra credit): creating a better evaluation function
+############################################################
+# Problem 5c: Constrained Q-learning
 
-def betterEvaluationFunction(currentGameState):
-  """
-    Your extreme, unstoppable evaluation function (problem 4).
+class ConstrainedQLearning(FunctionApproxQLearning):
+    def __init__(self, featureDim: int, featureExtractor: Callable, actions: List[int],
+                 discount: float, force: float, gravity: float,
+                 max_speed: Optional[float] = None,
+                 explorationProb=0.2):
+        super().__init__(featureDim, featureExtractor, actions,
+                         discount, explorationProb)
+        self.force = force
+        self.gravity = gravity
+        self.max_speed = max_speed
 
-    DESCRIPTION: <write something here so we know what you did>
-  """
-  pass
-  # ### START CODE HERE ###
-  # ### END CODE HERE ###
+    # This algorithm will produce an action given a state.
+    # Here we use the epsilon-greedy algorithm: with probability |explorationProb|, take a random action.
+    # ** Important ** due to explorationProb being quite small you should avoid querying for random numbers if not exploring,
+    # to avoid getting stuck in a local optima!
+    # The input boolean |explore| indicates whether the RL algorithm is in train or test time. If it is false (test), we
+    # should always choose the maximum Q-value action that is valid.
+    def getAction(self, state: np.ndarray, explore: bool = True) -> int:
+        if explore:
+            self.numIters += 1
+        explorationProb = self.explorationProb
+        if self.numIters < 2e4: # Always explore
+            explorationProb = 1.0
+        elif self.numIters > 1e5: # Lower the exploration probability by a logarithmic factor.
+            explorationProb = explorationProb / math.log(self.numIters - 100000 + 1)
 
-# Abbreviation
-better = betterEvaluationFunction
+        # ### START CODE HERE ###
+        # ### END CODE HERE ###
+
+############################################################
+# This is helper code for comparing the predicted optimal
+# actions for 2 MDPs with varying max speed constraints
+gym.register(
+    id="CustomMountainCar-v0",
+    entry_point="custom_mountain_car:CustomMountainCarEnv",
+    max_episode_steps=1000,
+    reward_threshold=-110.0,
+)
+
+mdp1 = ContinuousGymMDP("CustomMountainCar-v0", discount=0.999, timeLimit=1000)
+mdp2 = ContinuousGymMDP("CustomMountainCar-v0", discount=0.999, timeLimit=1000)
+
+# This is a helper function for 5c. This function runs
+# ConstrainedQLearning, then simulates various trajectories through the MDP
+# and compares the frequency of various optimal actions.
+def compare_MDP_Strategies(mdp1: ContinuousGymMDP, mdp2: ContinuousGymMDP):
+    rl1 = ConstrainedQLearning(
+        36,
+        lambda s, a: fourierFeatureExtractor(s, a, maxCoeff=5, scale=[1, 15]),
+        mdp1.actions,
+        mdp1.discount,
+        mdp1.env.unwrapped.force,
+        mdp1.env.unwrapped.gravity,
+        10000,
+        explorationProb=0.2,
+    )
+    rl2 = ConstrainedQLearning(
+        36,
+        lambda s, a: fourierFeatureExtractor(s, a, maxCoeff=5, scale=[1, 15]),
+        mdp2.actions,
+        mdp2.discount,
+        mdp2.env.unwrapped.force,
+        mdp2.env.unwrapped.gravity,
+        0.065,
+        explorationProb=0.2,
+    )
+    sampleKRLTrajectories(mdp1, rl1)
+    sampleKRLTrajectories(mdp2, rl2)
+
+def sampleKRLTrajectories(mdp: ContinuousGymMDP, rl: ConstrainedQLearning):
+    accelerate_left, no_accelerate, accelerate_right = 0, 0, 0
+    for n in range(100):
+        traj = util.sample_RL_trajectory(mdp, rl)
+        accelerate_left += traj.count(0)
+        no_accelerate += traj.count(1)
+        accelerate_right += traj.count(2)
+
+    print(f"\nRL with MDP -> start state:{mdp.startState()}, max_speed:{rl.max_speed}")
+    print(f"  *  total accelerate left actions: {accelerate_left}, total no acceleration actions: {no_accelerate}, total accelerate right actions: {accelerate_right}")
