@@ -1,3 +1,4 @@
+% !TEX root = submission.tex
 % This contents of this file will be inserted into the _Solutions version of the
 % output tex document.  Here's an example:
 
@@ -33,6 +34,46 @@ instructions to regenerate this handout with your typeset \LaTeX{} solutions.
 % <SCPD_SUBMISSION_TAG>_1a
 \begin{answer}
   % ### START CODE HERE ###
+  The MDP has states $\{-2,-1,0,+1,+2\}$, end states $-2$ and $+2$, discount $\gamma=1$, and
+  $V_0^*(s)=0$ for all $s$. Non-end states are $\{-1,0,+1\}$.
+
+  \textbf{After iteration 1} (using $V_0^*$):
+
+  \begin{itemize}
+    \item $V_1^*(-2) = 0$ (end state)
+    \item $V_1^*(-1)$:
+      $Q(a_1)=0.8(10+0)+0.2(-5+0)=7$,\;
+      $Q(a_2)=0.7(10+0)+0.3(-5+0)=5.5$\;
+      $\Rightarrow V_1^*(-1)=7$
+    \item $V_1^*(0)$:
+      $Q(a_1)=0.8(-5+0)+0.2(-5+0)=-5$,\;
+      $Q(a_2)=0.7(-5+0)+0.3(-5+0)=-5$\;
+      $\Rightarrow V_1^*(0)=-5$
+    \item $V_1^*(+1)$:
+      $Q(a_1)=0.8(-5+0)+0.2(50+0)=6$,\;
+      $Q(a_2)=0.7(-5+0)+0.3(50+0)=11.5$\;
+      $\Rightarrow V_1^*(+1)=11.5$
+    \item $V_1^*(+2) = 0$ (end state)
+  \end{itemize}
+
+  \textbf{After iteration 2} (using $V_1^*$):
+
+  \begin{itemize}
+    \item $V_2^*(-2) = 0$ (end state)
+    \item $V_2^*(-1)$:
+      $Q(a_1)=0.8(10+0)+0.2(-5+(-5))=6$,\;
+      $Q(a_2)=0.7(10+0)+0.3(-5+(-5))=4$\;
+      $\Rightarrow V_2^*(-1)=6$
+    \item $V_2^*(0)$:
+      $Q(a_1)=0.8(-5+7)+0.2(-5+11.5)=2.9$,\;
+      $Q(a_2)=0.7(-5+7)+0.3(-5+11.5)=3.35$\;
+      $\Rightarrow V_2^*(0)=3.35$
+    \item $V_2^*(+1)$:
+      $Q(a_1)=0.8(-5+(-5))+0.2(50+0)=2$,\;
+      $Q(a_2)=0.7(-5+(-5))+0.3(50+0)=8$\;
+      $\Rightarrow V_2^*(+1)=8$
+    \item $V_2^*(+2) = 0$ (end state)
+  \end{itemize}
   % ### END CODE HERE ###
 \end{answer}
 % <SCPD_SUBMISSION_TAG>_1a
@@ -45,6 +86,21 @@ instructions to regenerate this handout with your typeset \LaTeX{} solutions.
 % <SCPD_SUBMISSION_TAG>_1b
 \begin{answer}
   % ### START CODE HERE ###
+  Using $V_2^*$, the optimal policy is:
+
+  \begin{itemize}
+    \item $\pi^*(-1)=a_1$:\;
+      $Q(a_1)=0.8(10+0)+0.2(-5+3.35)=7.67$,\;
+      $Q(a_2)=0.7(10+0)+0.3(-5+3.35)=6.505$
+    \item $\pi^*(0)=a_2$:\;
+      $Q(a_1)=0.8(-5+6)+0.2(-5+8)=1.4$,\;
+      $Q(a_2)=0.7(-5+6)+0.3(-5+8)=1.6$
+    \item $\pi^*(+1)=a_2$:\;
+      $Q(a_1)=0.8(-5+3.35)+0.2(50+0)=8.68$,\;
+      $Q(a_2)=0.7(-5+3.35)+0.3(50+0)=13.845$
+  \end{itemize}
+   So $\pi^*(-1)=a_1$, $\pi^*(0)=a_2$, and $\pi^*(+1)=a_2$.
+   % ### END CODE HERE ###
   % ### END CODE HERE ###
 \end{answer}
 % <SCPD_SUBMISSION_TAG>_1b
@@ -57,6 +113,36 @@ instructions to regenerate this handout with your typeset \LaTeX{} solutions.
 % <SCPD_SUBMISSION_TAG>_2a
 \begin{answer}
   % ### START CODE HERE ###
+  Define the new MDP with states $S'=S\cup\{o\}$, where $o$ is a new absorbing state.
+  Use the same actions $A'(s)=A(s)$ for all $s\in S$, and set $\lambda'=1$. Define:
+  \[
+    T'(s,a,s') = \lambda\,T(s,a,s') \quad \text{for } s'\in S,
+    \qquad
+    T'(s,a,o) = 1-\lambda,
+  \]
+  \[
+    R'(s,a,s') = \frac{R(s,a,s')}{\lambda} \quad \text{for } s'\in S,
+    \qquad
+    R'(s,a,o) = 0,
+  \]
+  \[
+    T'(o,a,o)=1,\quad R'(o,a,o)=0 \quad \text{(absorbing state with zero reward).}
+  \]
+
+  \textbf{Correctness}: With $\lambda'=1$ and $V'_{\text{opt}}(o)=0$, the Bellman equation for
+  the new MDP gives:
+  \[
+    V'_{\text{opt}}(s)
+    = \max_a\!\left[\lambda\sum_{s'\in S}T(s,a,s')\!\left(\frac{R(s,a,s')}{\lambda}+V'_{\text{opt}}(s')\right)+(1-\lambda)\cdot 0\right]
+    = \max_a\sum_{s'\in S}T(s,a,s')\!\left[R(s,a,s')+\lambda\,V'_{\text{opt}}(s')\right].
+  \]
+  This is exactly the Bellman equation for the original MDP with discount $\lambda$, so
+  $V'_{\text{opt}}(s)=V_{\text{opt}}(s)$ for all $s\in S$.
+
+  Intuitively, the $(1-\lambda)$ probability of transitioning to the absorbing state $o$
+  models the geometric discounting: with probability $(1-\lambda)$ the episode ``ends'' with
+  no further reward, which replicates the effect of multiplying future rewards by $\lambda$.
+  Scaling rewards by $1/\lambda$ compensates for the probability mass diverted to $o$.
   % ### END CODE HERE ###
 \end{answer}
 % <SCPD_SUBMISSION_TAG>_2a
@@ -69,6 +155,21 @@ instructions to regenerate this handout with your typeset \LaTeX{} solutions.
 % <SCPD_SUBMISSION_TAG>_3c
 \begin{answer}
   % ### START CODE HERE ###
+  The reward-per-episode plot for model-based value iteration starts very negative
+  (around $-200$, the episode time-limit penalty) because the agent explores randomly
+  for the first 20{,}000 steps and has not yet observed the goal state, so value iteration
+  cannot assign meaningful values.  Once the goal is reached a few times the reward
+  improves, but convergence is slow and noisy: value iteration is re-run every
+  \texttt{calcValIterEvery} steps on a still-incomplete empirical model, so the policy
+  oscillates until enough transitions are collected.
+
+  Model-based value iteration can perform poorly when (1) the state space is large
+  relative to the number of episodes, leaving most $(s,a)$ pairs unvisited and the
+  estimated transition model inaccurate; (2) rewards are sparse, so the agent rarely
+  reaches the goal and $\hat{R}$ remains near zero for almost all transitions; and
+  (3) the discretized state space does not accurately represent the underlying continuous
+  dynamics, causing the learned policy to be suboptimal when deployed on the real
+  environment.
   % ### END CODE HERE ###
 \end{answer}
 % <SCPD_SUBMISSION_TAG>_3c
@@ -81,6 +182,17 @@ instructions to regenerate this handout with your typeset \LaTeX{} solutions.
 % <SCPD_SUBMISSION_TAG>_4d
 \begin{answer}
   % ### START CODE HERE ###
+  Both plots start near $-200$ during the mandatory exploration phase.
+  \texttt{TabularQLearning} (discrete MDP) ramps up faster and reaches higher average
+  rewards because it stores an exact Q-value for every discretized $(s,a)$ pair; once a
+  cell is updated, the information is retained precisely and does not interfere with other
+  cells.  \texttt{FunctionApproxQLearning} (continuous MDP) shows slower and more
+  variable improvement: the Fourier features are global basis functions, so updating the
+  weight vector for one $(s,a)$ changes predictions for all other states, causing
+  interference and slower convergence.  The tabular approach is therefore more sample
+  efficient here because the discrete state space is small enough to enumerate, while
+  function approximation introduces approximation error and weight interference that hurt
+  performance on this task.
   % ### END CODE HERE ###
 \end{answer}
 % <SCPD_SUBMISSION_TAG>_4d
@@ -93,6 +205,15 @@ instructions to regenerate this handout with your typeset \LaTeX{} solutions.
 % <SCPD_SUBMISSION_TAG>_4e
 \begin{answer}
   % ### START CODE HERE ###
+  Function approximation Q-learning can outperform tabular Q-learning in environments
+  where the state space is very large or continuous, because maintaining a separate
+  Q-value for each $(s,a)$ pair becomes infeasible both in memory and in the number
+  of samples required to visit every state.  By sharing weights across similar states,
+  a function approximator \emph{generalizes}: visiting one state updates the Q-estimates
+  of nearby states as well, allowing the agent to learn a useful policy even in regions
+  it has never explicitly explored.  This generalization is especially valuable when the
+  exploration budget is limited, since the agent cannot afford to visit every
+  discrete cell, and when space constraints prevent storing a full Q-table.
   % ### END CODE HERE ###
 \end{answer}
 % <SCPD_SUBMISSION_TAG>_4e
@@ -105,6 +226,11 @@ instructions to regenerate this handout with your typeset \LaTeX{} solutions.
 % <SCPD_SUBMISSION_TAG>_5a
 \begin{answer}
   % ### START CODE HERE ###
+  In \texttt{custom\_mountain\_car.py}, \texttt{self.max\_speed} is used to clip the car's
+  velocity to the range $[-\texttt{max\_speed},\,\texttt{max\_speed}]$ after each physics
+  update (line~135: \texttt{velocity = np.clip(velocity, -self.max\_speed, self.max\_speed)}).
+  It also defines the bounds of the observation space via \texttt{self.low} and
+  \texttt{self.high}, so the agent never observes a velocity outside this range.
   % ### END CODE HERE ###
 \end{answer}
 % <SCPD_SUBMISSION_TAG>_5a
@@ -117,6 +243,12 @@ instructions to regenerate this handout with your typeset \LaTeX{} solutions.
 % <SCPD_SUBMISSION_TAG>_5b
 \begin{answer}
   % ### START CODE HERE ###
+  Setting \texttt{max\_speed=100000} does not change the Q-learning result because the
+  car's physics (force $=0.001$, gravity $=0.0025$) naturally bound the achievable
+  velocities to a range far below $100{,}000$; the clip in the environment's step function
+  is therefore never triggered.  Since the dynamics are identical to the original MDP with
+  \texttt{max\_speed=0.07}, the agent explores the same state-action space, receives the
+  same rewards, and converges to the same policy.
   % ### END CODE HERE ###
 \end{answer}
 % <SCPD_SUBMISSION_TAG>_5b
@@ -130,6 +262,18 @@ instructions to regenerate this handout with your typeset \LaTeX{} solutions.
 % <SCPD_SUBMISSION_TAG>_5c
 \begin{answer}
   % ### START CODE HERE ###
+  The two MDPs produce different optimal policies because the velocity constraint
+  fundamentally changes which actions are available at high-speed states.  In the
+  unconstrained MDP (\texttt{max\_speed=100000}), the agent is free to accelerate in
+  any direction regardless of current velocity; it learns to build momentum aggressively
+  by repeatedly pushing left then right.  In the constrained MDP
+  (\texttt{velocity\_threshold=0.065}), actions that would push the velocity beyond the
+  threshold are filtered out, so at near-threshold speeds the agent must either coast or
+  decelerate.  As a result, the constrained agent develops a more cautious policy that
+  uses smaller velocity excursions to reach the goal, whereas the unconstrained agent
+  uses larger swings---leading to a measurably different distribution of
+  \emph{accelerate left}, \emph{no acceleration}, and \emph{accelerate right} actions
+  across sampled trajectories.
   % ### END CODE HERE ###
 \end{answer}
 % <SCPD_SUBMISSION_TAG>_5c
@@ -142,6 +286,39 @@ instructions to regenerate this handout with your typeset \LaTeX{} solutions.
 % <SCPD_SUBMISSION_TAG>_5d
 \begin{answer}
   % ### START CODE HERE ###
+  \textbf{MDP A (harmful exploration):}
+  \begin{itemize}
+    \item \textbf{States}: $(x,v,\text{pedestrian\_nearby},\text{signal\_state})$ where $x$ is
+      position, $v$ is speed, \texttt{pedestrian\_nearby}$\in\{0,1\}$, and
+      \texttt{signal\_state}$\in\{\text{red},\text{green}\}$.
+    \item \textbf{Actions}$(s)$: $\{\text{accelerate},\text{brake},\text{turn left},
+      \text{turn right},\text{coast}\}$ (all actions always available).
+    \item \textbf{Reward}$(s,a,s')$: $+100$ if the car reaches the destination, $-1$ per
+      step (time penalty), and $0$ otherwise (no explicit penalty for near-misses,
+      traffic violations, or high speed near pedestrians).
+    \item \textbf{Exploration policy}: $\epsilon$-greedy with $\epsilon=0.3$.
+    \item \textbf{Harm}: Because harmful actions (speeding near pedestrians, running red
+      lights) carry no negative reward, the agent freely takes them during exploration,
+      potentially endangering real pedestrians and violating traffic laws before the
+      policy converges.
+  \end{itemize}
+
+  \textbf{MDP B (harm-mitigated):}
+  \begin{itemize}
+    \item \textbf{States}: same as MDP A.
+    \item \textbf{Actions}$(s)$: the full action set filtered to exclude any action that
+      would result in speed $> v_{\max}$ when \texttt{pedestrian\_nearby}$=1$, or that
+      would cross a red signal; if all actions are filtered, \texttt{brake} is forced.
+    \item \textbf{Reward}$(s,a,s')$: $+100$ destination bonus, $-1$ step penalty,
+      $-500$ if the car comes within a safety radius of a pedestrian while
+      \texttt{pedestrian\_nearby}$=1$, and $-200$ for running a red light.
+    \item \textbf{Exploration policy}: $\epsilon$-greedy with $\epsilon=0.1$, restricted
+      to the safe action subset defined above.
+    \item \textbf{Harm mitigation}: By constraining the action space near pedestrians and
+      signals and adding large negative rewards for unsafe events, the agent is
+      strongly discouraged from exploring dangerous behaviors, reducing the risk of
+      harm to road users during the learning phase.
+  \end{itemize}
   % ### END CODE HERE ###
 \end{answer}
 % <SCPD_SUBMISSION_TAG>_5d

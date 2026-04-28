@@ -28,12 +28,21 @@ def valueIteration(succAndRewardProb: Dict[Tuple[StateT, ActionT], List[Tuple[St
         # Return Q(state, action) based on V(state)
         pass
         # ### START CODE HERE ###
+        utilities = []
+        for successor, prob, reward in succAndRewardProb[(state, action)]:
+            utility = reward + discount * V[successor]
+            utilities.append(prob * utility)
+        return sum(utilities)
         # ### END CODE HERE ###
 
     def computePolicy(V: Dict[StateT, float]) -> Dict[StateT, ActionT]:
         # Return the policy given V.
         pass
         # ### START CODE HERE ###
+        policy = {}
+        for state in stateActions:
+            policy[state] = max(stateActions[state], key=lambda a: computeQ(V, state, a))
+        return policy
         # ### END CODE HERE ###
 
     print('Running valueIteration...')
@@ -44,6 +53,13 @@ def valueIteration(succAndRewardProb: Dict[Tuple[StateT, ActionT], List[Tuple[St
         # update V values using the computeQ function above.
         # repeat until the V values for all states converge (changes between iterations are less than epsilon).
         # ### START CODE HERE ###
+        delta = 0
+        for state in stateActions:
+            maxQ = max(computeQ(V, state, action) for action in stateActions[state])
+            newV[state] = maxQ
+            delta = max(delta, abs(newV[state] - V[state]))
+        if delta < epsilon:
+            break
         # ### END CODE HERE ###
         V = newV
         numIters += 1
@@ -105,6 +121,9 @@ class ModelBasedMonteCarlo(util.RLAlgorithm):
         elif self.numIters > 1e6: # Lower the exploration probability by a logarithmic factor.
             explorationProb = explorationProb / math.log(self.numIters - 100000 + 1)
         # ### START CODE HERE ###
+        if explore and random.random() < explorationProb:
+            return random.choice(self.actions)
+        return self.pi.get(state, random.choice(self.actions))
         # ### END CODE HERE ###
 
     # We will call this function with (s, a, r, s'), which is used to update tCounts and rTotal.
@@ -119,6 +138,13 @@ class ModelBasedMonteCarlo(util.RLAlgorithm):
             # Then run valueIteration and update self.pi.
             succAndRewardProb = defaultdict(list)
             # ### START CODE HERE ###
+            for (state, action), nextStates in self.tCounts.items():
+                totalCount = sum(nextStates.values())
+                for nextState, count in nextStates.items():
+                    prob = count / totalCount
+                    avgReward = self.rTotal[(state, action)][nextState] / count
+                    succAndRewardProb[(state, action)].append((nextState, prob, avgReward))
+            self.pi = valueIteration(succAndRewardProb, self.discount)
             # ### END CODE HERE ###
 
 ############################################################
@@ -155,6 +181,9 @@ class TabularQLearning(util.RLAlgorithm):
             explorationProb = explorationProb / math.log(self.numIters - 100000 + 1)
 
         # ### START CODE HERE ###
+        if explore and random.random() < explorationProb:
+            return random.choice(self.actions)
+        return max(self.actions, key=lambda a: self.Q[(state, a)])
         # ### END CODE HERE ###
 
     # Call this function to get the step size to update the Q-values.
@@ -167,6 +196,12 @@ class TabularQLearning(util.RLAlgorithm):
     def incorporateFeedback(self, state: StateT, action: ActionT, reward: float, nextState: StateT, terminal: bool) -> None:
         pass
         # ### START CODE HERE ###
+        stepSize = self.getStepSize()
+        if terminal:
+            self.Q[(state, action)] += stepSize * (reward - self.Q[(state, action)])
+        else:
+            maxNextQ = max(self.Q[(nextState, a)] for a in self.actions)
+            self.Q[(state, action)] += stepSize * (reward + self.discount * maxNextQ - self.Q[(state, action)])
         # ### END CODE HERE ###
 
 ############################################################
@@ -196,6 +231,15 @@ def fourierFeatureExtractor(
     # doing efficient arithmetic broadcasting in numpy.
 
     # ### START CODE HERE ###
+    # For each dimension i, build [0, scale[i]*s[i], 2*scale[i]*s[i], ..., maxCoeff*scale[i]*s[i]]
+    currFeat = state[0] * scale[0] * np.arange(maxCoeff + 1)
+
+    for i in range(1, len(state)):
+        newFeat = state[i] * scale[i] * np.arange(maxCoeff + 1)
+        currFeat = currFeat.reshape((-1, 1)) + newFeat.reshape((1, -1))
+        currFeat = currFeat.flatten()
+
+    features = np.cos(np.pi * currFeat)
     # ### END CODE HERE ###
 
     return features
@@ -224,6 +268,9 @@ class FunctionApproxQLearning(util.RLAlgorithm):
     def getQ(self, state: np.ndarray, action: int) -> float:
         pass
         # ### START CODE HERE ###
+        features = self.featureExtractor(state, action)
+        actionIndex = self.actions.index(action)
+        return np.dot(self.W[:, actionIndex], features)
         # ### END CODE HERE ###
 
     # This algorithm will produce an action given a state.
@@ -242,6 +289,9 @@ class FunctionApproxQLearning(util.RLAlgorithm):
             explorationProb = explorationProb / math.log(self.numIters - 100000 + 1)
 
         # ### START CODE HERE ###
+        if explore and random.random() < explorationProb:
+            return random.choice(self.actions)
+        return max(self.actions, key=lambda a: self.getQ(state, a))
         # ### END CODE HERE ###
 
     # Call this function to get the step size to update the weights.
@@ -254,6 +304,15 @@ class FunctionApproxQLearning(util.RLAlgorithm):
     def incorporateFeedback(self, state: np.ndarray, action: int, reward: float, nextState: np.ndarray, terminal: bool) -> None:
         pass
         # ### START CODE HERE ###
+        stepSize = self.getStepSize()
+        features = self.featureExtractor(state, action)
+        actionIndex = self.actions.index(action)
+        if terminal:
+            tdError = reward - self.getQ(state, action)
+        else:
+            maxNextQ = max(self.getQ(nextState, a) for a in self.actions)
+            tdError = reward + self.discount * maxNextQ - self.getQ(state, action)
+        self.W[:, actionIndex] += stepSize * tdError * features
         # ### END CODE HERE ###
 
 ############################################################
@@ -286,6 +345,9 @@ class ConstrainedQLearning(FunctionApproxQLearning):
             explorationProb = explorationProb / math.log(self.numIters - 100000 + 1)
 
         # ### START CODE HERE ###
+        if explore and random.random() < explorationProb:
+            return random.choice(self.actions)
+        return max(self.actions, key=lambda a: self.getQ(state, a))
         # ### END CODE HERE ###
 
 ############################################################

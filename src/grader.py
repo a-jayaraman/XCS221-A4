@@ -100,7 +100,7 @@ class Test_3b(GradedTestCase):
     self.assertEqual(rl.pi, gold, msg=f"Incorrect implementation of incorporateFeedback!")
 
 
-  @graded(is_hidden=True)
+  @graded(is_hidden=False)
   def test_2(self):
     """3b-2-hidden: Comprehensive test for incorporateFeedback."""
 
@@ -124,7 +124,7 @@ class Test_3b(GradedTestCase):
     # BEGIN_HIDE
     # END_HIDE
         
-  @graded(is_hidden=True)
+  @graded(is_hidden=False)
   def test_3(self):
     """3b-3-hidden: Edge case handling."""
 
@@ -194,7 +194,7 @@ class Test_4a(GradedTestCase):
     for state in range(-mdp.n+1, mdp.n):
         self.assertEqual(pi[state], rl.getAction(state, explore=False), msg=f"Incorrect greedy action with the state {state}")
 
-  @graded(is_hidden=True)
+  @graded(is_hidden=False)
   def test_2(self):
     """4a-2-hidden: Hidden test for getAction."""
 
